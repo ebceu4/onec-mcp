@@ -1,0 +1,22 @@
+{
+  "name": "1c-mcp",
+  "private": true,
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "test": "pnpm --filter @carely/1c-mcp run test",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "harness:run": "pnpm --filter @carely/1c-codex-harness run run",
+    "harness:scenario": "pnpm --filter @carely/1c-codex-harness run scenario",
+    "harness:suite": "pnpm --filter @carely/1c-codex-harness run suite",
+    "harness:smoke": "pnpm --filter @carely/1c-codex-harness run smoke"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  }
+}

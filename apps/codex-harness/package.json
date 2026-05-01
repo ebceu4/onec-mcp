@@ -1,0 +1,18 @@
+{
+  "name": "@carely/1c-codex-harness",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist",
+    "run": "node dist/run.js",
+    "scenario": "node dist/scenario.js",
+    "suite": "node dist/suite.js",
+    "smoke": "node dist/smoke.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.1",
+    "yaml": "2.8.3"
+  }
+}
