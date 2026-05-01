@@ -79,8 +79,6 @@ function copyIfExists(source: string, target: string) {
 function createConfigToml() {
   const server = resolveServerCommand();
   return [
-    'default_tools_approval_mode = "approve"',
-    "",
     "[features]",
     "rmcp_client = true",
     "",
@@ -90,6 +88,7 @@ function createConfigToml() {
     "[mcp_servers.onec_under_test]",
     `command = ${shellQuote(server.command)}`,
     `args = [${server.args.map((arg) => shellQuote(arg)).join(", ")}]`,
+    'default_tools_approval_mode = "approve"',
     "",
   ].join("\n");
 }
@@ -113,6 +112,7 @@ function codexArgs(prompt: string, outputFile: string, model: string | undefined
     "exec",
     "--skip-git-repo-check",
     "--ephemeral",
+    "--full-auto",
     "--color",
     "never",
     "--cd",
@@ -149,6 +149,8 @@ export function runHarness(options: HarnessRunOptions): HarnessRunResult {
       `mcp_servers.onec_under_test.command=${shellQuote(server.command)}`,
       "-c",
       `mcp_servers.onec_under_test.args=[${server.args.map((arg) => shellQuote(arg)).join(",")}]`,
+      "-c",
+      'mcp_servers.onec_under_test.default_tools_approval_mode="approve"',
     );
     const result = spawnSync("codex", args, { cwd: repoRoot, stdio: "pipe", env: process.env, encoding: "utf8" });
     if (result.status !== 0) {

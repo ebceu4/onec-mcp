@@ -1,4 +1,21 @@
 # 1C MCP Scenarios
 
+- `metadata-discovery.md`: verifies production 1C OData metadata discovery through MCP.
+- `composite-key-raw-get-contract.md`: verifies raw OData get by metadata-driven composite key through MCP.
+- `navigation-contract.md`: verifies direct OData navigation traversal through MCP without `$expand`.
+- `navigation-url-contract.md`: verifies traversal of raw OData navigation URLs through MCP.
+- `graph-traversal-contract.md`: verifies bounded graph traversal through MCP.
+- `table-parts-discovery-contract.md`: verifies metadata-driven table part discovery through MCP.
+- `table-part-read-contract.md`: verifies bounded table-part reads through MCP.
+- `attachment-discovery-contract.md`: verifies metadata-driven attachment collection discovery through MCP.
+- `attachment-metadata-contract.md`: verifies attachment owner lookup and raw metadata reads through MCP.
+- `attachment-content-probe-contract.md`: verifies whether non-empty attachment stream content can be downloaded through MCP.
+- `attachment-file-content-contract.md`: diagnoses actual attachment file stream availability through MCP.
+- `attachment-field-inventory.md`: inspects real attachment row fields through MCP for content storage analysis.
+- `attachment-storage-inventory.md`: inspects attachment storage mode fields through MCP.
+- `attachment-volume-inventory.md`: inspects attachment storage volume metadata through MCP.
+- `attachment-download-contract.md`: verifies local attachment download behavior or reports infrastructure blockers through MCP.
 - `production-read-smoke.md`: verifies production 1C OData healthcheck and a sanitized read through MCP.
+- `raw-get-contract.md`: verifies raw OData get by simple key through MCP.
+- `raw-query-contract.md`: verifies bounded raw OData query through MCP.
 - `tool-inventory-contract.md`: verifies the MCP exposes the expected inventory contract.

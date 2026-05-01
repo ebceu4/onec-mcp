@@ -9,11 +9,13 @@ type Scenario = {
   title: string;
   prompt: string;
   expectTools: string[];
+  manual: boolean;
 };
 
 type ScenarioConfig = {
   id?: unknown;
   title?: unknown;
+  manual?: unknown;
   execution?: unknown;
   evaluation?: unknown;
 };
@@ -40,6 +42,7 @@ function parseScenario(markdown: string): Scenario {
     title: stringField(parsed, "title"),
     prompt: stringField(execution, "prompt"),
     expectTools: stringArrayField(evaluation, "expectTools"),
+    manual: parsed.manual === true,
   };
 }
 
@@ -105,7 +108,8 @@ export function loadAllScenarios() {
   return readdirSync(path.join(repoRoot, "qa/scenarios"))
     .filter((entry) => entry.endsWith(".md") && entry !== "index.md")
     .sort((left, right) => left.localeCompare(right))
-    .map((entry) => parseScenario(readFileSync(path.join(repoRoot, "qa/scenarios", entry), "utf8")));
+    .map((entry) => parseScenario(readFileSync(path.join(repoRoot, "qa/scenarios", entry), "utf8")))
+    .filter((scenario) => !scenario.manual);
 }
 
 export function runScenario(id: string, options: { mode?: HarnessMode; model?: string; skipBuild?: boolean } = {}) {
