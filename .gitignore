@@ -2,6 +2,7 @@ node_modules/
 dist/
 .turbo/
 .codex-harness/
+.onec-attachments/
 .env
 .env.local
 *.tsbuildinfo

@@ -18,6 +18,23 @@ function optionalText(value: string | undefined) {
   return trimmed ? trimmed : undefined;
 }
 
+export function parseAttachmentVolumeMappings(value: string | undefined) {
+  return (value ?? "")
+    .split(";")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const separatorIndex = item.indexOf("=");
+      if (separatorIndex <= 0 || separatorIndex === item.length - 1) {
+        throw new Error("ONEC_ATTACHMENT_VOLUME_MAPPINGS must use `1cPath=localPath` entries separated by semicolons.");
+      }
+      return {
+        from: item.slice(0, separatorIndex).trim(),
+        to: item.slice(separatorIndex + 1).trim(),
+      };
+    });
+}
+
 export function createOneCConfigFromEnv(env: NodeJS.ProcessEnv = process.env): OneCClientConfig {
   const interfaceMode = (env.ONEC_INTERFACE_MODE ?? "odata").trim().toLowerCase();
 
@@ -34,6 +51,7 @@ export function createOneCConfigFromEnv(env: NodeJS.ProcessEnv = process.env): O
     password: optionalText(env.ONEC_PASSWORD),
     timeoutSeconds: Number.parseInt(env.ONEC_TIMEOUT_SECONDS ?? "15", 10),
     verifyTls: parseBool(env.ONEC_VERIFY_TLS, false),
+    attachmentVolumeMappings: parseAttachmentVolumeMappings(env.ONEC_ATTACHMENT_VOLUME_MAPPINGS),
   };
 }
 
