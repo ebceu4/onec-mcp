@@ -5,6 +5,7 @@ import {
   boundedTop,
   buildMetadataEqualityFilter,
   buildMetadataKeyPredicate,
+  buildODataCountQueryString,
   buildODataNavigationQueryString,
   buildODataQueryString,
   buildSimpleKeyPredicate,
@@ -43,6 +44,14 @@ describe("buildODataQueryString", () => {
     const withTop = new URLSearchParams(buildODataNavigationQueryString({ top: 500 }));
     assert.equal(withTop.get("$format"), "json");
     assert.equal(withTop.get("$top"), "100");
+  });
+
+  it("builds count query parameters", () => {
+    const withoutFilter = new URLSearchParams(buildODataCountQueryString());
+    assert.equal(withoutFilter.has("$filter"), false);
+
+    const withFilter = new URLSearchParams(buildODataCountQueryString({ filter: " DeletionMark eq false " }));
+    assert.equal(withFilter.get("$filter"), "DeletionMark eq false");
   });
 
   it("builds simple key predicates", () => {

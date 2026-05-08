@@ -26,4 +26,12 @@ describe("createOneCConfigFromEnv", () => {
       [{ from: "/mnt/vdb/docs", to: "/Volumes/onec-docs" }],
     );
   });
+
+  it("parses the optional attachment HTTP service URL", () => {
+    const config = createOneCConfigFromEnv({
+      ONEC_ATTACHMENT_HTTP_BASE_URL: " https://onec.example.test/web-1c/hs/mcp/attachment ",
+    });
+
+    assert.equal(config.attachmentHttpBaseUrl, "https://onec.example.test/web-1c/hs/mcp/attachment");
+  });
 });

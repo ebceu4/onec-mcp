@@ -61,6 +61,16 @@ export function registerODataTools(server: McpServer, client: OneCClient) {
   );
 
   server.tool(
+    "onec_count_entities",
+    {
+      entitySet: entitySetSchema,
+      filter: z.string().trim().min(1).optional(),
+    },
+    READ_ONLY_TOOL_ANNOTATIONS,
+    async ({ entitySet, filter }) => jsonResult(await client.countEntities(entitySet, { filter })),
+  );
+
+  server.tool(
     "onec_get_entity_raw",
     {
       entitySet: entitySetSchema,
@@ -181,6 +191,19 @@ export function registerODataTools(server: McpServer, client: OneCClient) {
     READ_ONLY_TOOL_ANNOTATIONS,
     async ({ attachmentEntitySet, ownerKey, ownerField, top, skip }) =>
       jsonResult(await client.findAttachments(attachmentEntitySet, ownerKey, { ownerField, top, skip })),
+  );
+
+  server.tool(
+    "onec_find_owner_attachments",
+    {
+      ownerKey: entityIdSchema,
+      filter: metadataFilterSchema,
+      limit: z.coerce.number().int().min(1).max(500).optional(),
+      top: z.coerce.number().int().min(1).max(100).optional(),
+    },
+    READ_ONLY_TOOL_ANNOTATIONS,
+    async ({ ownerKey, filter, limit, top }) =>
+      jsonResult(await client.findOwnerAttachments(ownerKey, { filter, limit, top })),
   );
 
   server.tool(

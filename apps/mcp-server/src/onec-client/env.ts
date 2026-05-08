@@ -52,6 +52,7 @@ export function createOneCConfigFromEnv(env: NodeJS.ProcessEnv = process.env): O
     timeoutSeconds: Number.parseInt(env.ONEC_TIMEOUT_SECONDS ?? "15", 10),
     verifyTls: parseBool(env.ONEC_VERIFY_TLS, false),
     attachmentVolumeMappings: parseAttachmentVolumeMappings(env.ONEC_ATTACHMENT_VOLUME_MAPPINGS),
+    attachmentHttpBaseUrl: optionalText(env.ONEC_ATTACHMENT_HTTP_BASE_URL),
   };
 }
 

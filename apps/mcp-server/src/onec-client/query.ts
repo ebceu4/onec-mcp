@@ -26,6 +26,14 @@ export function buildODataQueryString(options: RawQueryOptions = {}) {
   return params.toString();
 }
 
+export function buildODataCountQueryString(options: Pick<RawQueryOptions, "filter"> = {}) {
+  const params = new URLSearchParams();
+  if (options.filter?.trim()) {
+    params.set("$filter", options.filter.trim());
+  }
+  return params.toString();
+}
+
 export function buildODataNavigationQueryString(options: Pick<RawQueryOptions, "top"> = {}) {
   const params = new URLSearchParams({ "$format": "json" });
   if (options.top !== undefined) {

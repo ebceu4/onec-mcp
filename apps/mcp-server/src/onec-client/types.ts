@@ -10,6 +10,7 @@ export type OneCClientConfig = {
   timeoutSeconds: number;
   verifyTls: boolean;
   attachmentVolumeMappings?: Array<{ from: string; to: string }>;
+  attachmentHttpBaseUrl?: string;
 };
 
 export type DiscoveryCandidate = {
@@ -122,6 +123,13 @@ export type RawQueryResult = {
   raw: unknown;
 };
 
+export type RawCountResult = {
+  sourceSystem: string;
+  entitySet: string;
+  count: number;
+  filter: string | null;
+};
+
 export type RawEntityKey = string | Record<string, string | number | boolean>;
 
 export type RawGetResult = {
@@ -222,6 +230,30 @@ export type AttachmentFindResult = {
   triedOwnerFields: string[];
 };
 
+export type AttachmentOwnerScanMatch = {
+  attachmentEntitySet: string;
+  ownerField: string;
+  count: number;
+  raw: unknown;
+};
+
+export type AttachmentOwnerScanError = {
+  attachmentEntitySet: string;
+  ownerField: string;
+  error: string;
+};
+
+export type AttachmentOwnerScanResult = {
+  sourceSystem: string;
+  ownerKey: string;
+  filter: string | null;
+  checkedCollections: number;
+  checkedOwnerFields: number;
+  matches: AttachmentOwnerScanMatch[];
+  errors: AttachmentOwnerScanError[];
+  notes: string[];
+};
+
 export type AttachmentMetadataResult = {
   sourceSystem: string;
   attachmentEntitySet: string;
@@ -231,7 +263,7 @@ export type AttachmentMetadataResult = {
 };
 
 export type AttachmentContentAttempt = {
-  source: "odata-stream" | "volume-file";
+  source: "odata-stream" | "volume-file" | "http-service";
   streamField: string;
   url: string;
   ok: boolean;

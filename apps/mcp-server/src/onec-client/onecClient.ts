@@ -5,6 +5,7 @@ import path, { posix as posixPath } from "node:path";
 import {
   attachmentKind,
   attachmentStreamFields,
+  buildAttachmentHttpServiceUrl,
   isAttachmentEntitySet,
   likelyAttachmentOwnerFields,
 } from "./attachments.js";
@@ -13,6 +14,7 @@ import { parseODataMetadata, parseODataMetadataModel } from "./metadata.js";
 import {
   buildMetadataEqualityFilter,
   buildMetadataKeyPredicate,
+  buildODataCountQueryString,
   buildODataNavigationQueryString,
   buildODataQueryString,
   buildSimpleKeyPredicate,
@@ -25,6 +27,7 @@ import type {
   AttachmentDownloadResult,
   AttachmentFindResult,
   AttachmentMetadataResult,
+  AttachmentOwnerScanResult,
   CapabilitySummary,
   DiscoveryCandidate,
   EntityRecord,
@@ -33,6 +36,7 @@ import type {
   MetadataModel,
   OneCClientConfig,
   RawEntityKey,
+  RawCountResult,
   RawGraphTraversalOptions,
   RawGraphTraversalResult,
   RawGetResult,
@@ -52,6 +56,7 @@ const SUPPORTED_OPERATIONS = [
   "onec_describe_capabilities",
   "onec_describe_metadata",
   "onec_query_entities",
+  "onec_count_entities",
   "onec_get_entity_raw",
   "onec_follow_navigation",
   "onec_follow_navigation_url",
@@ -60,6 +65,7 @@ const SUPPORTED_OPERATIONS = [
   "onec_get_table_part",
   "onec_discover_attachment_collections",
   "onec_find_attachments",
+  "onec_find_owner_attachments",
   "onec_get_attachment_metadata",
   "onec_get_attachment_content",
   "onec_download_attachment",
@@ -280,6 +286,25 @@ export class OneCClient {
       count: Array.isArray(payload.value) ? payload.value.length : 0,
       raw: payload,
     };
+  }
+
+  async countEntities(entitySet: string, options: Pick<RawQueryOptions, "filter"> = {}): Promise<RawCountResult> {
+    const filter = options.filter?.trim() || null;
+    if (this.isMock()) {
+      const count = MOCK_ENTITIES.filter((entity) => entity.entityType === entitySet).length;
+      return { sourceSystem: "mock", entitySet, count, filter };
+    }
+
+    const query = buildODataCountQueryString({ filter: filter ?? undefined });
+    const suffix = query ? `?${query}` : "";
+    const text = await this.requestText(`${this.entityUrl(entitySet)}/$count${suffix}`, "text/plain, */*");
+    const countText = text.trim();
+    if (!/^\d+$/u.test(countText)) {
+      throw new Error(`1C OData returned a non-numeric count for ${entitySet}: ${text}`);
+    }
+    const count = Number.parseInt(countText, 10);
+
+    return { sourceSystem: this.candidate.name, entitySet, count, filter };
   }
 
   async getEntityRaw(entitySet: string, key: RawEntityKey): Promise<RawGetResult | null> {
@@ -604,6 +629,7 @@ export class OneCClient {
       throw new Error(`No likely owner key fields found for attachment entity set: ${attachmentEntitySet}.`);
     }
 
+    let firstEmptyResult: AttachmentFindResult | null = null;
     for (const ownerField of ownerFields) {
       try {
         const ownerProperty = attachmentModel.properties.find((property) => property.name === ownerField);
@@ -612,7 +638,7 @@ export class OneCClient {
           skip: options.skip,
           filter: buildMetadataEqualityFilter(ownerField, ownerKey, ownerProperty?.type ?? "Edm.Guid"),
         });
-        return {
+        const found = {
           sourceSystem: this.candidate.name,
           attachmentEntitySet,
           ownerKey,
@@ -621,9 +647,17 @@ export class OneCClient {
           raw: result.raw,
           triedOwnerFields: ownerFields,
         };
+        if (result.count > 0) {
+          return found;
+        }
+        firstEmptyResult ??= found;
       } catch {
         // Try the next likely owner field.
       }
+    }
+
+    if (firstEmptyResult) {
+      return firstEmptyResult;
     }
 
     return {
@@ -634,6 +668,79 @@ export class OneCClient {
       count: 0,
       raw: { value: [] },
       triedOwnerFields: ownerFields,
+    };
+  }
+
+  async findOwnerAttachments(
+    ownerKey: string,
+    options: { filter?: string; limit?: number; top?: number } = {},
+  ): Promise<AttachmentOwnerScanResult> {
+    const effectiveLimit = Math.trunc(Math.min(Math.max(options.limit ?? 100, 1), 500));
+    const top = boundedTop(options.top ?? 5);
+
+    if (this.isMock()) {
+      return {
+        sourceSystem: "mock",
+        ownerKey,
+        filter: options.filter?.trim() || null,
+        checkedCollections: 0,
+        checkedOwnerFields: 0,
+        matches: [],
+        errors: [],
+        notes: ["Mock adapter has no attachment collections."],
+      };
+    }
+
+    const filterLower = options.filter?.trim().toLowerCase();
+    const model = await this.getMetadataModel();
+    const attachmentCollections = model.entitySets
+      .filter((entitySet) => isAttachmentEntitySet(entitySet.name))
+      .filter((entitySet) => !filterLower || entitySet.name.toLowerCase().includes(filterLower))
+      .slice(0, effectiveLimit);
+    const matches: AttachmentOwnerScanResult["matches"] = [];
+    const errors: AttachmentOwnerScanResult["errors"] = [];
+    let checkedOwnerFields = 0;
+
+    for (const attachmentModel of attachmentCollections) {
+      const ownerFields = likelyAttachmentOwnerFields(attachmentModel);
+      for (const ownerField of ownerFields) {
+        checkedOwnerFields += 1;
+        try {
+          const ownerProperty = attachmentModel.properties.find((property) => property.name === ownerField);
+          const result = await this.queryEntities(attachmentModel.name, {
+            top,
+            filter: buildMetadataEqualityFilter(ownerField, ownerKey, ownerProperty?.type ?? "Edm.Guid"),
+          });
+          if (result.count > 0) {
+            matches.push({
+              attachmentEntitySet: attachmentModel.name,
+              ownerField,
+              count: result.count,
+              raw: result.raw,
+            });
+          }
+        } catch (error) {
+          errors.push({
+            attachmentEntitySet: attachmentModel.name,
+            ownerField,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    }
+
+    return {
+      sourceSystem: this.candidate.name,
+      ownerKey,
+      filter: options.filter?.trim() || null,
+      checkedCollections: attachmentCollections.length,
+      checkedOwnerFields,
+      matches,
+      errors,
+      notes: [
+        "Scans OData-exposed attachment collections only; some 1C web-client attached-file catalogs may be unavailable in $metadata.",
+        "Polymorphic owner fields can be exposed in metadata but rejected by 1C OData filters.",
+      ],
     };
   }
 
@@ -743,6 +850,17 @@ export class OneCClient {
           });
         }
       }
+    }
+
+    const httpServiceResult = await this.tryReadAttachmentHttpService(
+      attachmentEntitySet,
+      key,
+      streamFields.length > 0 ? streamFields : ["ФайлХранилище"],
+      maxBytes,
+      attempts,
+    );
+    if (httpServiceResult) {
+      return httpServiceResult;
     }
 
     const volumeResult = await this.tryReadAttachmentVolumeFile(attachmentEntitySet, key, maxBytes, attempts);
@@ -1133,6 +1251,79 @@ export class OneCClient {
     return null;
   }
 
+  private async tryReadAttachmentHttpService(
+    attachmentEntitySet: string,
+    key: RawEntityKey,
+    streamFields: string[],
+    maxBytes: number,
+    attempts: AttachmentContentResult["attempts"],
+  ): Promise<AttachmentContentResult | null> {
+    if (!this.config.attachmentHttpBaseUrl) {
+      return null;
+    }
+
+    for (const streamField of streamFields) {
+      const url = buildAttachmentHttpServiceUrl(this.config.attachmentHttpBaseUrl, {
+        attachmentEntitySet,
+        key,
+        streamField,
+        maxBytes,
+      });
+      try {
+        const response = await this.request(url, { accept: "application/octet-stream, */*" });
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const attempt = {
+          source: "http-service" as const,
+          streamField,
+          url,
+          ok: response.ok,
+          status: response.status,
+          contentType: response.headers.get("content-type"),
+          contentLengthHeader: response.headers.get("content-length"),
+          byteLength: bytes.length,
+          error: response.ok ? null : `${response.status} ${response.statusText}`,
+        };
+        attempts.push(attempt);
+
+        if (response.ok && bytes.length > 0) {
+          const selected = bytes.subarray(0, maxBytes);
+          return {
+            sourceSystem: this.candidate.name,
+            attachmentEntitySet,
+            key,
+            selectedStreamField: streamField,
+            contentType: attempt.contentType,
+            byteLength: bytes.length,
+            sha256: createHash("sha256").update(bytes).digest("hex"),
+            contentBase64: selected.toString("base64"),
+            truncated: bytes.length > maxBytes,
+            maxBytes,
+            storagePath: null,
+            attempts,
+            notes: [
+              "Content was returned by the configured 1C attachment HTTP service.",
+              "The HTTP service is expected to be read-only and to return raw attachment bytes for the requested key.",
+            ],
+          };
+        }
+      } catch (error) {
+        attempts.push({
+          source: "http-service",
+          streamField,
+          url,
+          ok: false,
+          status: 0,
+          contentType: null,
+          contentLengthHeader: null,
+          byteLength: 0,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    return null;
+  }
+
   private mappedAttachmentVolumeRoot(normalizedRoot: string) {
     for (const mapping of this.config.attachmentVolumeMappings ?? []) {
       const from = posixPath.resolve(mapping.from);
@@ -1189,7 +1380,12 @@ export class OneCClient {
   }
 
   private async requestJson<T>(url: string): Promise<T> {
-    const response = await this.request(url, { accept: "application/json, */*" });
+    const text = await this.requestText(url, "application/json, */*");
+    return JSON.parse(text) as T;
+  }
+
+  private async requestText(url: string, accept: string): Promise<string> {
+    const response = await this.request(url, { accept });
     const text = await response.text();
 
     if (!response.ok) {
@@ -1200,7 +1396,7 @@ export class OneCClient {
       throw new Error(`1C OData returned an empty body for ${url}.`);
     }
 
-    return JSON.parse(text) as T;
+    return text;
   }
 
   private async request(url: string, options: { accept: string }) {

@@ -9,13 +9,15 @@
 - `table-part-read-contract.md`: verifies bounded table-part reads through MCP.
 - `attachment-discovery-contract.md`: verifies metadata-driven attachment collection discovery through MCP.
 - `attachment-metadata-contract.md`: verifies attachment owner lookup and raw metadata reads through MCP.
+- `attachment-owner-scan-contract.md`: verifies bounded owner-key attachment scanning across OData-exposed attachment collections.
 - `attachment-content-probe-contract.md`: verifies whether non-empty attachment stream content can be downloaded through MCP.
 - `attachment-file-content-contract.md`: diagnoses actual attachment file stream availability through MCP.
 - `attachment-field-inventory.md`: inspects real attachment row fields through MCP for content storage analysis.
 - `attachment-storage-inventory.md`: inspects attachment storage mode fields through MCP.
 - `attachment-volume-inventory.md`: inspects attachment storage volume metadata through MCP.
-- `attachment-download-contract.md`: verifies local attachment download behavior or reports infrastructure blockers through MCP.
+- `attachment-download-contract.md`: verifies local attachment download behavior or reports OData/custom HTTP/volume blockers through MCP.
 - `production-read-smoke.md`: verifies production 1C OData healthcheck and a sanitized read through MCP.
+- `count-entities-contract.md`: verifies real 1C OData entity counting through MCP.
 - `raw-get-contract.md`: verifies raw OData get by simple key through MCP.
 - `raw-query-contract.md`: verifies bounded raw OData query through MCP.
 - `tool-inventory-contract.md`: verifies the MCP exposes the expected inventory contract.
