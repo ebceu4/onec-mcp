@@ -128,6 +128,7 @@ Status: in progress
 - Add document + table-part scenario.
 - Add navigation traversal scenario.
 - Added attachment metadata scenario.
+- Added latest processed payment requests scenario for `Document_ЗаявкаНаРасходованиеДенежныхСредств`.
 
 ### 8. Entity Counting
 
@@ -163,3 +164,4 @@ Status: completed
 - 2026-05-02: Checked the temporary web-login experiment against `mod_main_loader.js`; removed Basic auth from the first `additionalAuthSettings` probe and made the script report that this endpoint returns settings only for the current probe, with no `cred` challenge or `vrs-session`.
 - 2026-05-03: Surveyed `geck` for the 1C deployment path. The repo contains `/hs/atsync/...` consumers in `modules/airtable-to-onec` but no 1C HTTP-service source/publication artifacts; DMZ docs confirm `srv-1c-02.dmz.carely.group` DNS/VPN access paths only.
 - 2026-05-03: Added optional `ONEC_ATTACHMENT_HTTP_BASE_URL` support so MCP can consume a future read-only 1C attachment service without changing tool contracts. Unit tests cover URL construction, env parsing, Basic-auth reuse, and fallback from empty OData stream to HTTP bytes. Production harness for attachment download was blocked by current OData endpoint `fetch failed`.
+- 2026-05-08: Added `latest-processed-payment-requests` QA scenario. Production check found `Document_ЗаявкаНаРасходованиеДенежныхСредств` through metadata and read 5 latest `Posted=true` rows by counting posted requests, using ascending `Date` order, and skipping to the final 5 rows.

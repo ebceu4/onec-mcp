@@ -17,6 +17,7 @@
 - `attachment-volume-inventory.md`: inspects attachment storage volume metadata through MCP.
 - `attachment-download-contract.md`: verifies local attachment download behavior or reports OData/custom HTTP/volume blockers through MCP.
 - `production-read-smoke.md`: verifies production 1C OData healthcheck and a sanitized read through MCP.
+- `latest-processed-payment-requests.md`: verifies reading the 5 latest processed payment requests through MCP.
 - `count-entities-contract.md`: verifies real 1C OData entity counting through MCP.
 - `raw-get-contract.md`: verifies raw OData get by simple key through MCP.
 - `raw-query-contract.md`: verifies bounded raw OData query through MCP.
